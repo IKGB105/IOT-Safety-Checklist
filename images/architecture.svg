@@ -1,0 +1,56 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 470" font-family="Roboto, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0,0 L10,5 L0,10 z" fill="#64748b"/>
+    </marker>
+  </defs>
+  <rect width="960" height="470" fill="#ffffff"/>
+
+  <!-- Raspberry Pi -->
+  <rect x="300" y="24" width="360" height="200" rx="14" fill="#fdf2f4" stroke="#a22846" stroke-width="2"/>
+  <text x="480" y="54" text-anchor="middle" font-size="19" font-weight="700" fill="#1e293b">Raspberry Pi 3B+</text>
+  <g font-size="14" fill="#334155">
+    <text x="322" y="86"><tspan font-weight="700">hostapd</tspan>  WiFi access point (offline)</text>
+    <text x="322" y="110"><tspan font-weight="700">dnsmasq</tspan>  DHCP + local DNS, fixed relay IPs</text>
+    <text x="322" y="134"><tspan font-weight="700">Express</tspan>  REST API + PWA / admin static files</text>
+    <text x="322" y="158"><tspan font-weight="700">JSON files</tspan>  config, records, alert + bypass logs</text>
+    <text x="322" y="182"><tspan font-weight="700">PM2</tspan>  auto-restart  ·  <tspan font-weight="700">iptables</tspan>  80 → 3000</text>
+    <text x="322" y="206"><tspan font-weight="700">Tailscale</tspan>  remote maintenance over SSH</text>
+  </g>
+
+  <!-- WiFi bus -->
+  <line x1="120" y1="290" x2="840" y2="290" stroke="#0ea5e9" stroke-width="3" stroke-dasharray="8 6"/>
+  <text x="700" y="280" text-anchor="middle" font-size="13" fill="#0369a1">local 2.4 GHz WiFi (no internet required)</text>
+  <line x1="480" y1="224" x2="480" y2="288" stroke="#64748b" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- Phones -->
+  <rect x="40" y="330" width="260" height="110" rx="14" fill="#eff6ff" stroke="#2563eb" stroke-width="2"/>
+  <text x="170" y="360" text-anchor="middle" font-size="17" font-weight="700" fill="#1e293b">Phones / tablets</text>
+  <text x="170" y="386" text-anchor="middle" font-size="14" fill="#334155">Operator PWA or Android APK</text>
+  <text x="170" y="408" text-anchor="middle" font-size="14" fill="#334155">QR scan · checklist · photos</text>
+  <text x="170" y="430" text-anchor="middle" font-size="14" fill="#334155">Admin panel (password)</text>
+  <line x1="170" y1="292" x2="170" y2="328" stroke="#64748b" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- Shelly -->
+  <rect x="350" y="330" width="260" height="110" rx="14" fill="#f0fdf4" stroke="#16a34a" stroke-width="2"/>
+  <text x="480" y="360" text-anchor="middle" font-size="17" font-weight="700" fill="#1e293b">Shelly 2PM Gen4</text>
+  <text x="480" y="386" text-anchor="middle" font-size="14" fill="#334155">one relay per machine</text>
+  <text x="480" y="408" text-anchor="middle" font-size="14" fill="#334155">RPC: Cover.Open / Cover.Close</text>
+  <text x="480" y="430" text-anchor="middle" font-size="14" fill="#334155">or Switch.Set</text>
+  <line x1="480" y1="292" x2="480" y2="328" stroke="#64748b" stroke-width="2" marker-end="url(#a)" marker-start="url(#a)"/>
+
+  <!-- Machine -->
+  <rect x="660" y="330" width="260" height="110" rx="14" fill="#fffbeb" stroke="#d97706" stroke-width="2"/>
+  <text x="790" y="360" text-anchor="middle" font-size="17" font-weight="700" fill="#1e293b">Machine start circuit</text>
+  <text x="790" y="386" text-anchor="middle" font-size="14" fill="#334155">relay in series with START</text>
+  <text x="790" y="408" text-anchor="middle" font-size="14" fill="#334155">contactor self-latches,</text>
+  <text x="790" y="430" text-anchor="middle" font-size="14" fill="#334155">relay only gates the start</text>
+  <line x1="610" y1="385" x2="658" y2="385" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+
+  <!-- Callmebot -->
+  <rect x="700" y="60" width="220" height="84" rx="14" fill="#f8fafc" stroke="#94a3b8" stroke-width="2" stroke-dasharray="6 4"/>
+  <text x="810" y="92" text-anchor="middle" font-size="16" font-weight="700" fill="#1e293b">Callmebot API</text>
+  <text x="810" y="116" text-anchor="middle" font-size="13" fill="#334155">WhatsApp alerts to supervisor</text>
+  <text x="810" y="134" text-anchor="middle" font-size="12" fill="#64748b">(only when internet is available)</text>
+  <line x1="660" y1="102" x2="698" y2="102" stroke="#64748b" stroke-width="2" marker-end="url(#a)"/>
+</svg>

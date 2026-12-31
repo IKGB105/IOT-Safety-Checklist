@@ -1,5 +1,7 @@
 # IoT Safety Checklist System
 
+![IoT Safety Checklist](images/banner.jpg)
+
 > A full-stack IoT system that digitizes pre-shift safety verification for industrial machinery, replacing paper-based processes with an offline-first PWA connected to smart relays that physically interlock machine startup.
 
 ![Node.js](https://img.shields.io/badge/Node.js-20-339933?style=flat&logo=node.js&logoColor=white)
@@ -28,7 +30,8 @@ The system runs entirely on a Raspberry Pi that acts as both the web server and 
 - **Critical item blocking** — NOK on safety-critical items blocks machine activation and triggers an instant WhatsApp alert
 - **WhatsApp alerts** — automatic supervisor notifications via Callmebot API on safety violations
 - **Supervisor emergency release** — password-protected bypass with mandatory reason field and full audit trail
-- **Random mid-shift verification** — configurable surprise photo requests during active shifts
+- **Surprise photo challenge** — before activation the app picks a random checklist item that needs an extra photo
+- **Random mid-shift re-verification** — optional per machine: the relay is dropped at a random time (configurable min/max minutes) and a new checklist is required before the next start
 - **Admin panel** — full configuration UI: machines, checklist questions, photo requirements, relay IPs, alert settings
 - **Android APK** — packaged with Capacitor 6 for native camera access
 - **QR code access** — each machine has a printed QR label; operators scan to open their checklist directly
@@ -37,26 +40,7 @@ The system runs entirely on a Raspberry Pi that acts as both the web server and 
 
 ## System Architecture
 
-```
-┌──────────────────────────────────────────────────────┐
-│                  Raspberry Pi 3B+                    │
-│                                                      │
-│  hostapd  →  WiFi Access Point (local network)       │
-│  dnsmasq  →  DHCP + local DNS resolution             │
-│  Node.js  →  Express API + static file serving       │
-│  iptables →  port 80 → 3000 redirect                │
-│  PM2      →  process manager + auto-restart          │
-│  Tailscale→  remote SSH without port exposure        │
-└──────────────────┬───────────────────────────────────┘
-                   │ <PI_IP>
-                   │
-       ┌───────────┴────────────────────────┐
-       │         Local WiFi 2.4 GHz         │
-       │                                    │
-  [Phones / Tablets]        [Shelly 2PM Gen4 relays]
-  Operator PWA               One relay per machine
-  Admin panel                REST API: Cover.Open / Cover.Stop
-```
+![System architecture](images/architecture.svg)
 
 ---
 
@@ -99,8 +83,36 @@ The system runs entirely on a Raspberry Pi that acts as both the web server and 
 
 ## API Reference
 
-| Method | Route | Description |
-|--------|-------|-------------|
+Routes as implemented in `server.js`. "Admin" means the request needs the token returned by `/api/admin/login`.
+
+| Method | Route | Auth | Description |
+|--------|-------|------|-------------|
+| `GET` | `/mobile/`, `/admin/` | — | Operator PWA / admin panel |
+| `GET` | `/health` | — | Liveness check |
+| `GET` | `/api/machines` | — | Machine list with checklist + relay config |
+| `POST` | `/api/machines` | Admin | Save machine list |
+| `POST` | `/api/upload` | — | Upload photo evidence (Multer) |
+| `POST` | `/api/checklist/save` | — | Save shift record (NOK on critical items fires a WhatsApp alert) |
+| `GET` | `/api/checklists` | — | Saved checklist records |
+| `GET` | `/api/validation-challenge` | — | Random surprise-photo challenge |
+| `POST` | `/api/activate` | — | Server-side checked activation (checks + photos + challenge, then relay on) |
+| `GET` | `/api/validate-shelly` | — | Check that a relay is reachable |
+| `GET` | `/api/shelly-status` | — | Relay state |
+| `POST` | `/api/shelly-switch` | — | Relay on/off (`Cover.Open`/`Cover.Close` or `Switch.Set`) |
+| `GET` | `/api/discover` | — | Server IPv4 addresses and port |
+| `POST` | `/api/bypass` | Supervisor password | Emergency release, logged with reason |
+| `POST` | `/api/admin/login`, `/api/admin/logout` | — / Admin | Admin session |
+| `GET` | `/api/admin/verify` | Admin | Token check |
+| `POST` | `/api/admin/change-password` | Admin | Change admin password |
+| `GET` | `/api/admin/test-shelly`, `/api/admin/scan-shelly` | Admin | Test one relay / scan the subnet for relays |
+| `POST` | `/api/admin/shelly-action` | Admin | Manual relay open/close/on/off |
+| `GET/POST` | `/api/admin/alert-config` | Admin | WhatsApp alert settings |
+| `POST` | `/api/admin/test-alert` | Admin | Send a test WhatsApp message |
+| `GET` | `/api/admin/alerts-log` | Admin | Sent alerts |
+| `GET/POST` | `/api/admin/supervisor-config` | Admin | Supervisor bypass password |
+| `GET` | `/api/admin/bypass-log` | Admin | Bypass audit trail |
+
+--------|-------|-------------|
 | `GET` | `/mobile/` | Operator PWA |
 | `GET` | `/admin/` | Admin panel |
 | `POST` | `/api/admin/login` | Admin authentication |
@@ -130,7 +142,7 @@ The Shelly 2PM relay is wired **in series** with the machine's start button circ
          ↓
 [Operator presses start → machine contactor latches]
          ↓
-[Shelly deactivates after timeout]
+[Shelly opens after the shift timer / Max Operation Time]
          ↓
 [Contactor holds — machine keeps running independently]
 ```
@@ -164,8 +176,8 @@ Tap "End shift"  →  record saved with full timestamp audit trail
 ## Running Locally
 
 ```bash
-git clone https://github.com/IKGB105/iot-safety-checklist.git
-cd iot-safety-checklist
+git clone https://github.com/IKGB105/IOT-Safety-Checklist.git
+cd IOT-Safety-Checklist
 npm install
 node server.js
 # → http://localhost:3000
@@ -196,3 +208,19 @@ This project involved designing and building a complete system end-to-end:
 - **Local DNS + DHCP** with dnsmasq: custom domain resolution, MAC-based static IP assignments for each relay, iptables port redirect
 - **Admin panel** for non-technical users to manage machines, checklist items, relay IPs, alert recipients and passwords without touching code
 - **Deployment setup** with PM2 (auto-restart, startup hook) and Tailscale for remote maintenance without exposing the Pi to the internet
+
+---
+
+## Known Limitations
+
+This is a working prototype, not a certified safety system. Things to fix before a real rollout:
+
+- **Not a safety function.** The relay gates the *start* circuit only. It does not replace guarding, E-stops or a rated safety relay, and it was not designed or assessed to ISO 13849 / IEC 62061.
+- **Activation is enforced in the client.** The operator app turns the relay on through `/api/shelly-switch` after its own checks. `/api/activate` re-checks the checklist on the server, but the app does not use it yet, and it trusts the check/photo data the client sends.
+- **Relay endpoints are open on the access point.** `/api/shelly-switch`, `/api/shelly-status` and `/api/validate-shelly` take the relay URL from the request and need no login, and CORS allows any origin. Anyone who joins the WiFi can switch a relay. The fix is to route activation through `/api/activate`, look up the relay URL from the stored machine config instead of the request, and require a per-device or per-operator token.
+- **Records and photos are readable without login** (`/api/checklists`, `/uploads/`).
+- **Admin auth is minimal:** a single in-memory session token (lost on restart), default password `changeme`, minimum password length 4. Change it on first boot.
+- **Critical items are hard-coded** (`[4, 5, 6]` in `/api/checklist/save`) instead of coming from the machine config.
+- **WhatsApp alerts need internet.** Callmebot is an external API, so alerts only go out if the Pi has an uplink besides its own access point.
+- **Dependency mismatch:** `@capacitor/camera` is `^8.2.0` while the rest of Capacitor is 6 (`camera@8` declares a peer of `@capacitor/core >= 8`). Pin it to the 6.x line, or move everything to Capacitor 8, before the next APK build.
+
